@@ -110,26 +110,26 @@ export default function TrainingCallPage() {
   return (
     <main
       data-sim-bleed
-      className="min-h-dvh bg-gradient-to-b from-slate-900 via-slate-950 to-black text-white"
+      className="min-h-dvh bg-gradient-to-b from-slate-800 via-slate-950 to-black text-white"
     >
-      <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col px-6 pb-12 pt-14">
+      <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col px-6 pb-12 pt-16">
         <p className="text-center text-sm font-medium text-slate-300">
-          {phase === "ringing" ? "Incoming call…" : formatTime(elapsed)}
+          {phase === "ringing" ? "mobile" : formatTime(elapsed)}
         </p>
 
-        <div className="mt-10 flex flex-col items-center">
-          <div className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-slate-500 to-slate-700 text-4xl font-semibold shadow-2xl ring-4 ring-white/10">
-            DS
+        <div className="mt-14 flex flex-col items-center">
+          <div className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-slate-400 to-slate-600 text-3xl font-semibold shadow-2xl">
+            A
           </div>
-          <h1 className="mt-6 text-center text-3xl font-semibold tracking-tight">
-            Device Security
+          <h1 className="mt-7 text-center text-3xl font-semibold tracking-tight">
+            Alex Carter
           </h1>
-          <p className="mt-2 text-base text-slate-400">mobile</p>
-          <p className="mt-1 font-mono text-sm text-slate-500">+1 (800) 554-0199</p>
+          <p className="mt-2 text-base text-slate-400">Device Security</p>
+          <p className="mt-1 font-mono text-sm text-slate-500">+1 (800) 441-2288</p>
         </div>
 
         {phase === "ringing" && (
-          <div className="mt-auto grid grid-cols-2 gap-10 px-4 pb-6">
+          <div className="mt-auto grid grid-cols-2 gap-10 px-4 pb-8">
             <button
               type="button"
               className="flex flex-col items-center gap-3"
@@ -154,10 +154,8 @@ export default function TrainingCallPage() {
         )}
 
         {phase === "live" && (
-          <div className="mt-auto space-y-4 pb-4">
-            <p className="rounded-2xl bg-white/5 px-4 py-3 text-center text-sm text-slate-300">
-              Caller is speaking… (synthetic voice)
-            </p>
+          <div className="mt-auto space-y-4 pb-6">
+            <p className="text-center text-sm text-slate-400">Touch to respond…</p>
             <div className="grid grid-cols-2 gap-4">
               <button
                 type="button"
@@ -177,7 +175,7 @@ export default function TrainingCallPage() {
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-500">
                   <Phone className="h-6 w-6" />
                 </span>
-                <span className="text-xs text-slate-300">Follow instructions</span>
+                <span className="text-xs text-slate-300">Keep talking</span>
               </button>
             </div>
           </div>
@@ -187,13 +185,10 @@ export default function TrainingCallPage() {
           <div className="mt-auto space-y-3 pb-4 text-center">
             <p className="text-lg font-semibold">Call ended</p>
             <p className="text-sm text-slate-400">
-              Declining unexpected support calls is the safe move.
+              Declining unexpected “security” calls is the safe move.
             </p>
-            <Link
-              href={`/reveal/${params.token}`}
-              className="btn btn-primary w-full"
-            >
-              See what the red flags were
+            <Link href={`/reveal/${params.token}`} className="btn btn-primary w-full">
+              See the red flags
             </Link>
           </div>
         )}

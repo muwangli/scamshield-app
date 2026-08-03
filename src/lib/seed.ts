@@ -51,14 +51,14 @@ export const SEED_DB: Database = {
       channel: "email",
       difficulty: 2,
       subject: "New sign-in on your account",
-      body: `Dear Customer,
+      body: `Hi,
 
-We detected a sign-in attempt on your online banking profile from an unrecognized device.
+We noticed a recent sign-in on your account from a device we don't recognize.
 
-If this wasn't you, secure your account immediately:
+If this was you, you can ignore this message. Otherwise, review the details here:
 {{TRACKING_LINK}}
 
-Apex National Alerts`,
+Account support`,
       redFlags: [
         {
           category: "SENDER IDENTITY",
@@ -91,12 +91,12 @@ Apex National Alerts`,
       subject: "Delivery update for your package",
       body: `Hi,
 
-We attempted to deliver your package today but nobody was available.
+Your carrier couldn't complete delivery today and needs a quick address confirmation.
 
-Pay the redelivery fee and reschedule here:
+View the update here:
 {{TRACKING_LINK}}
 
-SwiftParcel Delivery`,
+Shipping support`,
       redFlags: [
         {
           category: "THE HOOK",
@@ -126,15 +126,15 @@ SwiftParcel Delivery`,
         "Corporate IT panic email — account locked, 30-minute deadline, verify-now button.",
       channel: "email",
       difficulty: 3,
-      subject: "Verify a recent sign-in to your account",
-      body: `Security notice,
+      subject: "Please review a recent sign-in attempt",
+      body: `Hi,
 
-Your corporate account was locked after multiple failed sign-in attempts.
+We paused sign-in on your workspace account after a few unsuccessful attempts.
 
-Verify your identity within 30 minutes to restore access:
+You can review the activity here:
 {{TRACKING_LINK}}
 
-IT Security Desk`,
+IT support`,
       redFlags: [
         {
           category: "THE HOOK",

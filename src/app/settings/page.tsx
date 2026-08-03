@@ -9,6 +9,8 @@ type Status = {
   provider?: string;
   from: string | null;
   hint: string;
+  appUrl?: string | null;
+  spamTips?: string[];
 };
 
 export default function SettingsPage() {
@@ -29,7 +31,7 @@ export default function SettingsPage() {
       <Header />
       <PageIntro
         title="Settings"
-        subtitle="Real email, SMS, and AI voice calls — plus consent guardrails."
+        subtitle="Email delivery, spam tips, and phone options."
       />
 
       <section className="space-y-3">
@@ -46,12 +48,6 @@ export default function SettingsPage() {
               {email == null ? "Checking…" : email.configured ? "Ready" : "Not configured"}
             </span>
           </div>
-          <p className="mt-1 text-sm text-muted">
-            Configure Resend, SendGrid, or SMTP in <code>.env.local</code>. Outbound emails
-            use normal subjects and inbox-friendly HTML. For fewer Spam-folder hits, set{" "}
-            <code>APP_URL</code> to a public HTTPS URL (not localhost) and keep using a valid
-            Gmail App Password.
-          </p>
           {email && (
             <ul className="mt-3 space-y-1 text-sm">
               <li>
@@ -62,9 +58,27 @@ export default function SettingsPage() {
                 <span className="text-muted">From:</span>{" "}
                 <strong>{email.from ?? "—"}</strong>
               </li>
+              <li>
+                <span className="text-muted">APP_URL:</span>{" "}
+                <strong>{email.appUrl ?? "not set"}</strong>
+              </li>
               <li className="text-muted">{email.hint}</li>
             </ul>
           )}
+          {email?.spamTips && email.spamTips.length > 0 && (
+            <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <p className="font-semibold">Inbox tips</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4">
+                {email.spamTips.map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="mt-3 text-xs text-muted">
+            On Vercel: Settings → Environment Variables → set{" "}
+            <code>APP_URL=https://your-app.vercel.app</code> (no trailing slash) → Redeploy.
+          </p>
         </article>
 
         <article className="card p-4">
@@ -85,9 +99,7 @@ export default function SettingsPage() {
             </span>
           </div>
           <p className="mt-1 text-sm text-muted">
-            Without Twilio, call templates use an <strong>in-app TRAINING demo</strong> with
-            a synthetic browser voice — clearly labeled, no spoofing. With Twilio configured,
-            the same script can dial a real consented number via Amazon Polly TTS.
+            Without Twilio, call templates use a realistic in-app phone UI + synthetic voice.
           </p>
           {twilio && (
             <ul className="mt-3 space-y-1 text-sm">
@@ -98,25 +110,13 @@ export default function SettingsPage() {
               <li className="text-muted">{twilio.hint}</li>
             </ul>
           )}
-          <p className="mt-3 text-xs text-muted">
-            Add members with phones like <code>+15551234567</code>. Trial Twilio accounts
-            can only call numbers you verify in the Twilio console. For keypress scoring
-            from localhost, set <code>TWILIO_WEBHOOK_BASE</code> to an ngrok URL.
-          </p>
         </article>
 
         <article className="card p-4">
-          <h2 className="font-bold">Consent guardrails</h2>
+          <h2 className="font-bold">Consent & data</h2>
           <p className="mt-1 text-sm text-muted">
-            Members cannot be enrolled without explicit consent. Campaigns reject any
-            recipient whose consent toggle is off.
-          </p>
-        </article>
-        <article className="card p-4">
-          <h2 className="font-bold">Data policy</h2>
-          <p className="mt-1 text-sm text-muted">
-            ScamShield never stores SSNs, bank info, or other sensitive bait. Failure is
-            recorded when someone clicks, replies, or presses “continue” on a call.
+            Only consented members can be targeted. Nothing sensitive is stored from bait
+            pages — engagement is click / continue only.
           </p>
         </article>
       </section>

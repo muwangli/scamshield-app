@@ -6,6 +6,8 @@ export type EmailConfigStatus = {
   provider: "resend" | "sendgrid" | "smtp" | "none";
   from: string | null;
   hint: string;
+  appUrl?: string | null;
+  spamTips?: string[];
 };
 
 export function getEmailConfig(): EmailConfigStatus {
@@ -13,54 +15,77 @@ export function getEmailConfig(): EmailConfigStatus {
     process.env.EMAIL_FROM?.trim() ||
     process.env.SMTP_USER?.trim() ||
     null;
+  const appUrl =
+    process.env.APP_URL?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    null;
+
+  const spamTips: string[] = [];
+  if (!appUrl || /localhost|127\.0\.0\.1/i.test(appUrl)) {
+    spamTips.push(
+      "Set APP_URL in Vercel to your https://….vercel.app URL so email links aren’t localhost (major spam trigger).",
+    );
+  }
+  if (from?.toLowerCase().endsWith("@gmail.com")) {
+    spamTips.push(
+      "Ask recipients to open once and click “Not spam” / “Looks good” — Gmail learns from that.",
+    );
+  }
+
+  const base = {
+    from,
+    appUrl,
+    spamTips,
+  };
 
   if (process.env.RESEND_API_KEY?.trim()) {
     return {
+      ...base,
       configured: Boolean(from),
       provider: "resend",
-      from,
       hint: from
-        ? "Resend is configured. Email campaigns will send to real inboxes."
+        ? "Resend is configured."
         : "Set EMAIL_FROM to a verified Resend sender address.",
     };
   }
 
   if (process.env.SENDGRID_API_KEY?.trim()) {
     return {
+      ...base,
       configured: Boolean(from),
       provider: "sendgrid",
-      from,
       hint: from
-        ? "SendGrid is configured. Email campaigns will send to real inboxes."
+        ? "SendGrid is configured."
         : "Set EMAIL_FROM to a verified SendGrid sender address.",
     };
   }
 
   if (process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim()) {
     return {
+      ...base,
       configured: Boolean(from && process.env.SMTP_PASS),
       provider: "smtp",
-      from,
       hint:
         from && process.env.SMTP_PASS
-          ? `SMTP (${process.env.SMTP_HOST}) is configured for real delivery.`
+          ? `SMTP (${process.env.SMTP_HOST}) ready.`
           : "Set SMTP_PASS and EMAIL_FROM to enable SMTP delivery.",
     };
   }
 
   return {
+    ...base,
     configured: false,
     provider: "none",
-    from: null,
-    hint: "Add RESEND_API_KEY, SENDGRID_API_KEY, or SMTP_* vars in .env.local to send real email.",
+    hint: "Add SMTP or Resend/SendGrid credentials in environment variables.",
   };
 }
 
 function cleanSubject(raw: string): string {
   return raw
     .replace(/\[TRAINING\]\s*/gi, "")
-    .replace(/\b(scam|phishing|training|sandbox|fake)\b/gi, "")
+    .replace(/\b(scam|phishing|training|sandbox|fake|urgent|immediately|act now)\b/gi, "")
     .replace(/\s{2,}/g, " ")
+    .replace(/^[:\-\s]+/, "")
     .trim();
 }
 
@@ -83,11 +108,9 @@ export async function sendTrainingEmail(params: {
   const text = params.text;
   const html = params.html;
 
-  // Shared headers that look more like normal 1:1 mail (helps inbox placement a bit).
+  // Minimal headers — custom X-Mailer / bulk markers hurt inbox placement.
   const headers: Record<string, string> = {
-    "X-Mailer": "ScamShield",
-    "X-Priority": "3",
-    Importance: "Normal",
+    "X-Entity-Ref-ID": `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
   };
 
   try {
@@ -105,7 +128,6 @@ export async function sendTrainingEmail(params: {
           text,
           html,
           reply_to: fromEmail,
-          headers,
         }),
       });
       const data = (await res.json()) as { id?: string; message?: string };
@@ -131,9 +153,9 @@ export async function sendTrainingEmail(params: {
             { type: "text/plain", value: text },
             { type: "text/html", value: html },
           ],
-          headers: Object.entries(headers).map(([key, value]) => ({ key, value })),
-          mail_settings: {
-            sandbox_mode: { enable: false },
+          tracking_settings: {
+            click_tracking: { enable: false, enable_text: false },
+            open_tracking: { enable: false },
           },
         }),
       });
@@ -164,8 +186,9 @@ export async function sendTrainingEmail(params: {
       html,
       replyTo: fromEmail,
       headers,
-      // Avoid bulk/spam-like envelope behavior
       priority: "normal",
+      // Disable nodemailer tracking-like behavior; keep simple multipart alternative
+      alternatives: undefined,
     });
 
     return { ok: true, provider: "smtp", id: info.messageId };

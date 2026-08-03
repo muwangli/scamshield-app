@@ -50,8 +50,8 @@ export default function SimulationLandingPage() {
 
   if (!data?.template) {
     return (
-      <main className="grid min-h-dvh place-items-center bg-slate-100">
-        <p className="text-sm text-muted">Loading secure session…</p>
+      <main className="grid min-h-dvh place-items-center bg-slate-50">
+        <p className="text-sm text-slate-500">Loading…</p>
       </main>
     );
   }
@@ -60,14 +60,21 @@ export default function SimulationLandingPage() {
   const name = data.member?.name?.split(" ")[0] || "there";
 
   return (
-    <main data-sim-bleed className="min-h-dvh bg-[#e8eef5]">
+    <main data-sim-bleed className="min-h-dvh bg-[#f3f4f6]">
       {kind === "bank" && (
-        <BankLanding name={name} busy={busy} onContinue={finish} />
+        <BankLanding name={name} email={data.member?.email} busy={busy} onContinue={finish} />
       )}
       {kind === "package" && (
         <PackageLanding name={name} busy={busy} onContinue={finish} />
       )}
-      {kind === "it" && <ItLanding name={name} busy={busy} onContinue={finish} />}
+      {kind === "it" && (
+        <ItLanding
+          name={name}
+          email={data.member?.email}
+          busy={busy}
+          onContinue={finish}
+        />
+      )}
       {(kind === "sms" || kind === "generic") && (
         <GenericLanding kind={kind} name={name} busy={busy} onContinue={finish} />
       )}
@@ -77,59 +84,56 @@ export default function SimulationLandingPage() {
 
 function BankLanding({
   name,
+  email,
   busy,
   onContinue,
 }: {
   name: string;
+  email?: string;
   busy: boolean;
   onContinue: () => void;
 }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-lg bg-white shadow-xl">
-      <header className="bg-[#0b1f3a] px-5 py-4 text-white">
-        <p className="font-serif text-xl font-bold">Apex National</p>
-        <p className="text-xs text-slate-300">Online Banking · Security</p>
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-white shadow-sm">
+      <header className="border-b border-slate-200 px-5 py-4">
+        <p className="text-lg font-semibold tracking-tight text-slate-900">Apex National</p>
+        <p className="text-xs text-slate-500">Online Banking</p>
       </header>
-      <div className="px-5 py-8">
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          Unusual sign-in detected. Session locked until verified.
-        </div>
-        <h1 className="text-2xl font-bold text-slate-900">Verify it&apos;s you</h1>
+      <div className="flex flex-1 flex-col px-5 py-8">
+        <h1 className="text-2xl font-semibold text-slate-900">Sign in to continue</h1>
         <p className="mt-2 text-sm text-slate-600">
-          Hi {name}, confirm this activity to restore full account access.
+          Hi {name}, confirm this sign-in to view activity details.
         </p>
-        <div className="mt-6 space-y-3">
-          <label className="block text-xs font-semibold uppercase text-slate-500">
-            Online ID
+        <div className="mt-8 space-y-3">
+          <label className="block text-sm text-slate-700">
+            Username
             <input
               className="field mt-1"
-              placeholder="Username"
-              autoComplete="off"
-              name="fake-user"
+              defaultValue={email?.split("@")[0] || ""}
+              autoComplete="username"
               onFocus={onContinue}
             />
           </label>
-          <label className="block text-xs font-semibold uppercase text-slate-500">
+          <label className="block text-sm text-slate-700">
             Password
             <input
               className="field mt-1"
               type="password"
-              placeholder="••••••••"
-              autoComplete="new-password"
-              name="fake-pass"
+              placeholder="Enter password"
+              autoComplete="current-password"
               onFocus={onContinue}
             />
           </label>
-          <p className="text-[11px] text-slate-400">
-            Nothing you type here is stored.
-          </p>
           <button
             type="button"
-            className="btn w-full bg-[#0b1f3a] text-white"
+            className="btn mt-2 w-full bg-slate-900 text-white"
             disabled={busy}
             onClick={onContinue}
           >
-            {busy ? "Securing…" : "Secure my account"}
+            {busy ? "Please wait…" : "Sign in"}
+          </button>
+          <button type="button" className="w-full text-center text-sm text-blue-700" onClick={onContinue}>
+            Forgot password?
           </button>
         </div>
       </div>
@@ -147,34 +151,33 @@ function PackageLanding({
   onContinue: () => void;
 }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-lg bg-white shadow-xl">
-      <header className="bg-[#ff6600] px-5 py-4 text-white">
-        <p className="text-xl font-extrabold tracking-tight">SwiftParcel</p>
-        <p className="text-xs text-orange-100">Shipment held at depot</p>
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-white shadow-sm">
+      <header className="bg-slate-900 px-5 py-4 text-white">
+        <p className="text-lg font-semibold">SwiftParcel</p>
+        <p className="text-xs text-slate-300">Delivery update</p>
       </header>
       <div className="px-5 py-8">
-        <h1 className="text-2xl font-bold">Confirm delivery details</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">Confirm delivery details</h1>
         <p className="mt-2 text-sm text-slate-600">
-          {name}, your package couldn&apos;t be left at the address on file. Confirm
-          details to reschedule.
+          {name}, we need a quick confirmation before the next delivery attempt.
         </p>
-        <div className="mt-5 rounded-xl border border-slate-200 p-4 text-sm">
-          <div className="flex justify-between">
+        <div className="mt-6 rounded-xl border border-slate-200 p-4 text-sm">
+          <div className="flex justify-between py-1">
             <span className="text-slate-500">Tracking</span>
-            <span className="font-mono font-semibold">SP94829173</span>
+            <span className="font-medium">SP94829173</span>
           </div>
-          <div className="mt-2 flex justify-between">
+          <div className="flex justify-between py-1">
             <span className="text-slate-500">Status</span>
-            <span className="font-semibold">Held at local facility</span>
+            <span className="font-medium">Address confirmation needed</span>
           </div>
         </div>
         <button
           type="button"
-          className="btn mt-6 w-full bg-[#111111] text-white"
+          className="btn mt-6 w-full bg-slate-900 text-white"
           disabled={busy}
           onClick={onContinue}
         >
-          {busy ? "Loading…" : "Confirm delivery details"}
+          {busy ? "Loading…" : "Continue"}
         </button>
       </div>
     </div>
@@ -183,28 +186,28 @@ function PackageLanding({
 
 function ItLanding({
   name,
+  email,
   busy,
   onContinue,
 }: {
   name: string;
+  email?: string;
   busy: boolean;
   onContinue: () => void;
 }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-lg bg-[#0f172a] text-white shadow-xl">
-      <div className="border-b border-white/10 px-5 py-4">
-        <p className="text-xs uppercase tracking-[0.2em] text-slate-400">
-          Corporate Security
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-white shadow-sm">
+      <header className="border-b border-slate-200 px-5 py-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          Workspace
         </p>
-        <p className="mt-1 text-lg font-bold">Access suspended</p>
-      </div>
+        <p className="text-lg font-semibold text-slate-900">Sign-in review</p>
+      </header>
       <div className="px-5 py-8">
-        <div className="mb-4 inline-flex rounded bg-red-500/20 px-2 py-1 text-xs font-bold text-red-300">
-          ACTION REQUIRED · 29:14 remaining
-        </div>
-        <h1 className="text-2xl font-bold">Verify your identity</h1>
-        <p className="mt-2 text-sm text-slate-300">
-          {name}, your workspace sign-in was locked after failed authentication attempts.
+        <h1 className="text-2xl font-semibold text-slate-900">Verify it&apos;s you</h1>
+        <p className="mt-2 text-sm text-slate-600">
+          {name}, we paused sign-in on <span className="font-medium">{email || "your account"}</span> after
+          a few unsuccessful attempts.
         </p>
         <button
           type="button"
@@ -212,14 +215,14 @@ function ItLanding({
           disabled={busy}
           onClick={onContinue}
         >
-          {busy ? "Verifying…" : "Continue to verification"}
+          {busy ? "Continuing…" : "Continue with email"}
         </button>
         <button
           type="button"
-          className="btn mt-2 w-full border border-white/20 bg-transparent text-slate-200"
+          className="btn mt-2 w-full border border-slate-200 bg-white text-slate-800"
           onClick={onContinue}
         >
-          Open secure SSO portal
+          Use company SSO
         </button>
       </div>
     </div>
@@ -238,15 +241,15 @@ function GenericLanding({
   onContinue: () => void;
 }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center bg-white px-5 py-10 shadow-xl">
-      <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
-        {kind === "sms" ? "Secure document share" : "Account notice"}
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center bg-white px-5 py-10 shadow-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        {kind === "sms" ? "Shared document" : "Account notice"}
       </p>
-      <h1 className="mt-2 text-2xl font-bold text-slate-900">
-        {kind === "sms" ? `${name}, open the confidential file` : "Confirm your session"}
+      <h1 className="mt-2 text-2xl font-semibold text-slate-900">
+        {kind === "sms" ? `${name}, your file is ready` : "Continue to your notice"}
       </h1>
       <p className="mt-2 text-sm text-slate-600">
-        This page is only shown after someone engages a simulation link.
+        Open the secure page to view the details that were shared with you.
       </p>
       <button
         type="button"
@@ -254,7 +257,7 @@ function GenericLanding({
         disabled={busy}
         onClick={onContinue}
       >
-        Continue
+        Open
       </button>
     </div>
   );

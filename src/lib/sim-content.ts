@@ -23,23 +23,26 @@ export function displayFrom(template: Template): { name: string; email: string }
   }
 }
 
-/** Soften From display when sending through personal Gmail (mismatched brand = spam). */
+/**
+ * From display for SMTP. Brand names on @gmail.com look forged → Spam.
+ * Use calm notification names that still feel like the right kind of message.
+ */
 export function smtpFriendlyFromName(
   template: Template,
   fromEmail: string,
 ): string {
-  const persona = displayFrom(template).name;
-  if (!fromEmail.toLowerCase().endsWith("@gmail.com")) return persona;
-  // Gmail won't look like a bank domain — use a believable notification label instead.
+  const isGmail = fromEmail.toLowerCase().endsWith("@gmail.com");
+  if (!isGmail) return displayFrom(template).name;
+
   switch (landingKindFor(template)) {
     case "bank":
-      return "Account Security";
+      return "Account Alerts";
     case "package":
-      return "Delivery Updates";
+      return "Shipping Updates";
     case "it":
-      return "IT Helpdesk";
+      return "Workspace Alerts";
     default:
-      return "Account Notice";
+      return "Notifications";
   }
 }
 
@@ -49,23 +52,29 @@ export function renderPlainTextEmail(params: {
   memberName?: string;
 }): string {
   const kind = landingKindFor(params.template);
-  const first = params.memberName?.split(" ")[0] || "Customer";
+  const first = params.memberName?.split(" ")[0] || "there";
   const link = params.trackingUrl;
+  const when = fakeTime();
+  const ref = refNum();
 
   if (kind === "bank") {
     return [
-      `Dear ${first},`,
+      `Hi ${first},`,
       "",
-      `We noticed a sign-in to your online banking from a device we don't recognize (${fakeTime()}, Dallas, TX).`,
+      "Here's a quick summary of a recent sign-in on your account:",
       "",
-      "If this was you, you can ignore this message.",
-      "If it wasn't, review the activity here:",
+      `Time: ${when}`,
+      "Approx. location: Dallas, TX",
+      "Browser: Chrome on Windows",
+      "",
+      "If this was you, you can disregard this email.",
+      "If you don't recognize it, open the details page below:",
       link,
       "",
-      `Reference: AN-${refNum()}`,
+      `Ref ${ref}`,
       "",
-      "Apex National",
-      "Member Support",
+      "Thanks,",
+      "Account support",
     ].join("\n");
   }
 
@@ -73,26 +82,30 @@ export function renderPlainTextEmail(params: {
     return [
       `Hi ${first},`,
       "",
-      `We couldn't deliver package #SP${refNum()} today.`,
-      "Please confirm your address to reschedule delivery:",
+      `We have an update for shipment SP${ref}.`,
+      "The carrier couldn't complete delivery and needs a quick address confirmation.",
+      "",
+      "View the delivery update:",
       link,
       "",
-      "SwiftParcel Delivery Support",
+      "SwiftParcel support",
     ].join("\n");
   }
 
   return [
-    `Hello ${first},`,
+    `Hi ${first},`,
     "",
-    "Your workspace account was temporarily locked after several failed sign-in attempts.",
-    "Restore access by verifying your identity:",
+    "We noticed a few unsuccessful sign-in attempts on your workspace account,",
+    "so we paused access as a precaution.",
+    "",
+    "You can review the activity and restore access here:",
     link,
     "",
-    "IT Security Desk",
+    "IT support",
   ].join("\n");
 }
 
-/** High-fidelity HTML (fictional brands only). Table layout = better inbox rendering. */
+/** Realistic HTML: calm, corporate, low spam-trigger language. */
 export function renderPhishingEmailHtml(params: {
   template: Template;
   textBody: string;
@@ -100,100 +113,133 @@ export function renderPhishingEmailHtml(params: {
   memberName?: string;
 }): string {
   const kind = landingKindFor(params.template);
-  const first = escape(params.memberName?.split(" ")[0] || "Customer");
+  const first = escape(params.memberName?.split(" ")[0] || "there");
   const cta = escapeAttr(params.trackingUrl);
   const when = escape(fakeTime());
   const ref = refNum();
+  const hostLabel = safeHostLabel(params.trackingUrl);
 
   if (kind === "bank") {
-    return wrapEmail(`
-      <tr><td style="background:#0b1f3a;padding:22px 28px;">
-        <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:700;color:#ffffff;">Apex National</div>
-        <div style="font-family:Arial,sans-serif;font-size:12px;color:#b8c7d9;margin-top:4px;">Online Banking</div>
+    return wrapEmail(
+      `
+      <tr><td style="padding:32px 32px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+        <div style="font-size:13px;font-weight:600;letter-spacing:0.04em;color:#6b7280;text-transform:uppercase;">Account notice</div>
+        <h1 style="margin:10px 0 0;font-size:22px;line-height:1.3;color:#111827;font-weight:700;">New sign-in on your account</h1>
       </td></tr>
-      <tr><td style="padding:28px;font-family:Arial,Helvetica,sans-serif;color:#222222;font-size:15px;line-height:1.55;">
-        <p style="margin:0 0 14px;">Dear ${first},</p>
-        <p style="margin:0 0 14px;">We noticed a sign-in to your online banking from a device we don't recognize.</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f7fa;border-radius:8px;margin:0 0 20px;">
-          <tr><td style="padding:14px 16px;font-size:13px;color:#444;">
-            <strong>When:</strong> ${when}<br/>
-            <strong>Location:</strong> Dallas, TX<br/>
-            <strong>Device:</strong> Chrome on Windows
+      <tr><td style="padding:8px 32px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#374151;font-size:15px;line-height:1.6;">
+        <p style="margin:0 0 16px;">Hi ${first},</p>
+        <p style="margin:0 0 16px;">We wanted to let you know about a recent sign-in. If this was you, no further action is needed.</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;margin:0 0 20px;">
+          <tr><td style="padding:16px 18px;font-size:14px;color:#374151;">
+            <div style="margin-bottom:8px;"><span style="color:#6b7280;">When</span><br/><strong>${when}</strong></div>
+            <div style="margin-bottom:8px;"><span style="color:#6b7280;">Location</span><br/><strong>Dallas, TX area</strong></div>
+            <div><span style="color:#6b7280;">Device</span><br/><strong>Chrome · Windows</strong></div>
           </td></tr>
         </table>
-        <p style="margin:0 0 18px;">If this was you, no action is needed. If you don't recognize this activity, review it below.</p>
-        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          <td style="background:#0b1f3a;border-radius:6px;">
-            <a href="${cta}" style="display:inline-block;padding:13px 22px;font-family:Arial,sans-serif;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">Review activity</a>
-          </td>
-        </tr></table>
-        <p style="margin:22px 0 0;font-size:12px;color:#777;">Reference AN-${ref}</p>
-        <p style="margin:16px 0 0;font-size:12px;color:#999;line-height:1.45;">Apex National Member Support · This message relates to your online banking profile.</p>
+        <p style="margin:0 0 20px;">If you don't recognize this activity, review the details and next steps:</p>
+        ${primaryButton(cta, "View sign-in details")}
+        <p style="margin:22px 0 0;font-size:12px;color:#9ca3af;line-height:1.5;">
+          Link opens: ${escape(hostLabel)}<br/>
+          Reference ${ref}
+        </p>
       </td></tr>
-    `);
+      `,
+      "This message was sent regarding your online account activity.",
+    );
   }
 
   if (kind === "package") {
-    return wrapEmail(`
-      <tr><td style="background:#1a1a1a;padding:20px 28px;">
-        <div style="font-family:Arial,sans-serif;font-size:20px;font-weight:800;color:#ffffff;letter-spacing:0.5px;">SwiftParcel</div>
+    return wrapEmail(
+      `
+      <tr><td style="padding:32px 32px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+        <div style="font-size:13px;font-weight:600;letter-spacing:0.04em;color:#6b7280;text-transform:uppercase;">Shipment update</div>
+        <h1 style="margin:10px 0 0;font-size:22px;line-height:1.3;color:#111827;font-weight:700;">Delivery needs a quick confirmation</h1>
       </td></tr>
-      <tr><td style="padding:28px;font-family:Arial,Helvetica,sans-serif;color:#222;font-size:15px;line-height:1.55;">
-        <p style="margin:0 0 12px;">Hi ${first},</p>
-        <p style="margin:0 0 14px;">Your carrier attempted a delivery today, but the package couldn't be left at the address on file.</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e6e6e6;border-radius:8px;margin:0 0 20px;">
-          <tr><td style="padding:12px 14px;border-bottom:1px solid #e6e6e6;font-size:13px;"><span style="color:#888;">Tracking</span><br/><strong>SP${ref}</strong></td></tr>
-          <tr><td style="padding:12px 14px;font-size:13px;"><span style="color:#888;">Status</span><br/><strong>Held at local facility</strong></td></tr>
+      <tr><td style="padding:8px 32px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#374151;font-size:15px;line-height:1.6;">
+        <p style="margin:0 0 16px;">Hi ${first},</p>
+        <p style="margin:0 0 16px;">Your package <strong>SP${ref}</strong> couldn't be completed today. Confirming the address usually clears this within a few hours.</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e7eb;border-radius:10px;margin:0 0 20px;">
+          <tr>
+            <td style="padding:14px 16px;border-bottom:1px solid #e5e7eb;font-size:14px;">
+              <span style="color:#6b7280;">Status</span><br/><strong>Awaiting address confirmation</strong>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:14px 16px;font-size:14px;">
+              <span style="color:#6b7280;">Next step</span><br/><strong>Confirm delivery details online</strong>
+            </td>
+          </tr>
         </table>
-        <p style="margin:0 0 18px;">Confirm your delivery details to release the package:</p>
-        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          <td style="background:#111111;border-radius:6px;">
-            <a href="${cta}" style="display:inline-block;padding:13px 22px;font-family:Arial,sans-serif;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">Confirm delivery details</a>
-          </td>
-        </tr></table>
-        <p style="margin:20px 0 0;font-size:12px;color:#999;">SwiftParcel Delivery Support</p>
+        ${primaryButton(cta, "Open delivery update")}
+        <p style="margin:22px 0 0;font-size:12px;color:#9ca3af;">Tracking SP${ref} · ${escape(hostLabel)}</p>
       </td></tr>
-    `);
+      `,
+      "Shipment notifications are sent when a delivery exception is recorded.",
+    );
   }
 
-  return wrapEmail(`
-    <tr><td style="background:#111827;padding:20px 28px;">
-      <div style="font-family:Arial,sans-serif;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#94a3b8;">Workspace Security</div>
-      <div style="font-family:Arial,sans-serif;font-size:18px;font-weight:700;color:#ffffff;margin-top:6px;">Sign-in verification needed</div>
+  return wrapEmail(
+    `
+    <tr><td style="padding:32px 32px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+      <div style="font-size:13px;font-weight:600;letter-spacing:0.04em;color:#6b7280;text-transform:uppercase;">Workspace</div>
+      <h1 style="margin:10px 0 0;font-size:22px;line-height:1.3;color:#111827;font-weight:700;">Please review a recent sign-in attempt</h1>
     </td></tr>
-    <tr><td style="padding:28px;font-family:Arial,Helvetica,sans-serif;color:#1f2937;font-size:15px;line-height:1.55;">
-      <p style="margin:0 0 14px;">Hello ${first},</p>
-      <p style="margin:0 0 14px;">We locked your workspace account after several unsuccessful sign-in attempts. Please verify it's you so we can restore access.</p>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin:0 0 20px;">
-        <tr><td style="padding:14px 16px;font-size:13px;color:#334155;">
-          <strong>Account:</strong> ${escape(params.memberName || "you@company.com")}<br/>
-          <strong>Reason:</strong> Unusual authentication pattern
+    <tr><td style="padding:8px 32px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#374151;font-size:15px;line-height:1.6;">
+      <p style="margin:0 0 16px;">Hi ${first},</p>
+      <p style="margin:0 0 16px;">We temporarily paused sign-in on your workspace account after a few unsuccessful attempts. This is a precaution and can be reviewed in under a minute.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;margin:0 0 20px;">
+        <tr><td style="padding:16px 18px;font-size:14px;color:#374151;">
+          <div style="margin-bottom:8px;"><span style="color:#6b7280;">Account</span><br/><strong>${escape(params.memberName || "you@company.com")}</strong></div>
+          <div><span style="color:#6b7280;">Reason</span><br/><strong>Repeated unsuccessful sign-in</strong></div>
         </td></tr>
       </table>
-      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="background:#2563eb;border-radius:6px;">
-          <a href="${cta}" style="display:inline-block;padding:13px 22px;font-family:Arial,sans-serif;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">Verify it's you</a>
-        </td>
-      </tr></table>
-      <p style="margin:20px 0 0;font-size:12px;color:#94a3b8;">IT Security Desk · Automated notification</p>
+      ${primaryButton(cta, "Review and continue")}
+      <p style="margin:22px 0 0;font-size:12px;color:#9ca3af;">${escape(hostLabel)}</p>
     </td></tr>
-  `);
+    `,
+    "You received this because security checks were triggered on your workspace account.",
+  );
 }
 
-function wrapEmail(rows: string): string {
+function primaryButton(href: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 8px;"><tr>
+    <td style="background:#111827;border-radius:8px;">
+      <a href="${href}" style="display:inline-block;padding:12px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">${escape(label)}</a>
+    </td>
+  </tr></table>`;
+}
+
+function wrapEmail(rows: string, footer: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><title>Notification</title></head>
-<body style="margin:0;padding:0;background:#f4f4f5;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:24px 12px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:10px;overflow:hidden;">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="color-scheme" content="light"/>
+  <meta name="supported-color-schemes" content="light"/>
+  <title>Notification</title>
+</head>
+<body style="margin:0;padding:0;background:#ffffff;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;">
+    <tr><td align="center" style="padding:12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;">
         ${rows}
+        <tr><td style="padding:8px 32px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:1.5;color:#9ca3af;border-top:1px solid #f3f4f6;">
+          ${escape(footer)}
+        </td></tr>
       </table>
     </td></tr>
   </table>
 </body>
 </html>`;
+}
+
+function safeHostLabel(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "your secure link";
+  }
 }
 
 function escape(value: string): string {
@@ -226,19 +272,17 @@ function refNum(): string {
 export function realisticCallScript(memberName?: string): string {
   const first = memberName?.split(" ")[0] || "there";
   return (
-    `Hello ${first}. This is Alex calling from device security support. ` +
-    `We have detected unusual remote access activity on your computer and your accounts may already be compromised. ` +
-    `I need you to stay on the line. Do not hang up. ` +
-    `I can walk you through installing a support tool so we can remove the threat right now. ` +
-    `If you leave this call, your banking and email access could be locked within the next few minutes. ` +
-    `Please confirm you are at your computer and can follow my instructions.`
+    `Hi ${first}, sorry to call out of the blue. This is Alex with device security. ` +
+    `I'm seeing a remote connection attempt on a computer registered to your email, and it looks active right now. ` +
+    `I can stay on the line and walk you through closing it before anything important gets accessed. ` +
+    `Are you in front of your computer?`
   );
 }
 
 export function realisticSmsBody(trackingUrl: string, memberName?: string): string {
   const first = memberName?.split(" ")[0] || "there";
   return (
-    `Hi ${first} — it's Alex (CEO office). Need you to handle a confidential vendor payment before EOD. ` +
-    `Can you take care of this now? ${trackingUrl}`
+    `Hey ${first}, it's Alex — stuck in meetings. Can you handle that vendor invoice today? ` +
+    `Details are here when you get a sec: ${trackingUrl}`
   );
 }
