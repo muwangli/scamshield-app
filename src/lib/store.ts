@@ -6,6 +6,9 @@ import type { Database } from "./types";
 const DATA_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "db.json");
 
+/** Avoid rewriting db.json on every read (that retriggers Next.js Fast Refresh). */
+let migratedThisProcess = false;
+
 async function ensureDb(): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
   try {
@@ -15,13 +18,12 @@ async function ensureDb(): Promise<void> {
   }
 }
 
-export async function readDb(): Promise<Database> {
-  await ensureDb();
-  const raw = await fs.readFile(DB_PATH, "utf8");
-  const db = JSON.parse(raw) as Database;
-
-  // Keep built-in simulation templates current when seed content is upgraded.
+function syncFromSeed(db: Database): boolean {
   let changed = false;
+  if (!Array.isArray(db.users)) {
+    db.users = [];
+    changed = true;
+  }
   const byId = new Map(SEED_DB.templates.map((t) => [t.id, t]));
   db.templates = db.templates.map((t) => {
     const seed = byId.get(t.id);
@@ -44,7 +46,21 @@ export async function readDb(): Promise<Database> {
       changed = true;
     }
   }
-  if (changed) await writeDb(db);
+  return changed;
+}
+
+export async function readDb(): Promise<Database> {
+  await ensureDb();
+  const raw = await fs.readFile(DB_PATH, "utf8");
+  const db = JSON.parse(raw) as Database;
+
+  // Migrate at most once per process so API GETs don't keep touching the file.
+  if (!migratedThisProcess) {
+    migratedThisProcess = true;
+    if (syncFromSeed(db)) {
+      await writeDb(db);
+    }
+  }
 
   return db;
 }

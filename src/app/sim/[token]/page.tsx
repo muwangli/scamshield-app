@@ -130,7 +130,7 @@ function BankLanding({
             disabled={busy}
             onClick={onContinue}
           >
-            {busy ? "Please wait…" : "Sign in"}
+            {busy ? "Opening lesson…" : "Sign in"}
           </button>
           <button type="button" className="w-full text-center text-sm text-blue-700" onClick={onContinue}>
             Forgot password?
@@ -177,7 +177,7 @@ function PackageLanding({
           disabled={busy}
           onClick={onContinue}
         >
-          {busy ? "Loading…" : "Continue"}
+          {busy ? "Opening lesson…" : "Continue"}
         </button>
       </div>
     </div>

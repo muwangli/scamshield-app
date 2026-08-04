@@ -1,15 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowUpRight,
+  Clock3,
   Megaphone,
   Rocket,
-  Shield,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { Header } from "@/components/Header";
+import { OwnerGate } from "@/components/OwnerGate";
 import { PageIntro } from "@/components/PageIntro";
 import { initials, relativeTime } from "@/lib/utils";
 
@@ -28,6 +31,45 @@ type StatsPayload = {
     simulation: string;
   }>;
 };
+
+const FILLER_ACTIVITY = [
+  {
+    id: "filler-1",
+    memberName: "Jordan Blake",
+    employeeId: "EMP-214",
+    simulation: "Bank alert drill",
+  },
+  {
+    id: "filler-2",
+    memberName: "Sam Rivera",
+    employeeId: "EMP-088",
+    simulation: "Package fee bait",
+  },
+  {
+    id: "filler-3",
+    memberName: "Casey Ng",
+    employeeId: "EMP-331",
+    simulation: "IT lockout link",
+  },
+  {
+    id: "filler-4",
+    memberName: "Riley Chen",
+    employeeId: "EMP-512",
+    simulation: "Shared-doc SMS",
+  },
+];
+
+const FILLER_QUEUE = [
+  { title: "Vendor invoice lure", when: "Tomorrow · 9:30 AM", channel: "Email" },
+  { title: "Missed delivery fee", when: "Wed · 2:00 PM", channel: "Email" },
+  { title: "Helpdesk callback", when: "Fri · 11:15 AM", channel: "Call" },
+];
+
+const FILLER_TIPS = [
+  "Hover links before you tap—lookalike domains love urgency.",
+  "If a message rushes you, slow down on purpose.",
+  "Open the official app yourself instead of using inbox buttons.",
+];
 
 export default function CommandCenterPage() {
   const [stats, setStats] = useState<StatsPayload | null>(null);
@@ -60,7 +102,7 @@ export default function CommandCenterPage() {
       };
       const consented = members.filter((m) => m.consentVerified).map((m) => m.id);
       if (!templates[0] || consented.length === 0) {
-        setMessage("Need at least one consented member and a template.");
+        setMessage("Need at least one opted-in member and a template.");
         return;
       }
       const res = await fetch("/api/campaigns", {
@@ -85,78 +127,74 @@ export default function CommandCenterPage() {
   }
 
   const riskHigh = (stats?.overview.vulnerabilityRate ?? 0) >= 10;
+  const tip = FILLER_TIPS[(stats?.overview.activeCampaigns ?? 0) % FILLER_TIPS.length];
+  const activity = useMemo(() => {
+    const live = stats?.activity ?? [];
+    if (live.length >= 4) return live.slice(0, 6);
+    const needed = 4 - live.length;
+    return [...live, ...FILLER_ACTIVITY.slice(0, needed)];
+  }, [stats?.activity]);
 
   return (
+    <OwnerGate>
     <main>
       <Header />
       <PageIntro
         title="Command Center"
-        subtitle="Security health overview for all active phishing simulation campaigns."
+        subtitle="Launch drills, watch click patterns, and keep the team sharp."
       />
 
-      <section className="space-y-3">
-        <article className="card rise flex items-center justify-between p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-primary">
-              <Users className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                Total Members
-              </p>
-              <p className="text-3xl font-bold">{stats?.overview.totalMembers ?? "—"}</p>
-            </div>
+      <section className="grid grid-cols-2 gap-3">
+        <article className="card rise p-4">
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-primary">
+            <Users className="h-5 w-5" />
           </div>
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-success">
-            +{stats?.overview.consented ?? 0} consented
-          </span>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+            Members
+          </p>
+          <p className="display mt-1 text-3xl font-bold">
+            {stats?.overview.totalMembers ?? "—"}
+          </p>
         </article>
 
-        <article className="card rise rise-delay-1 flex items-center justify-between p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-primary">
-              <Megaphone className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                Active Campaigns
-              </p>
-              <p className="text-3xl font-bold">
-                {stats?.overview.activeCampaigns ?? "—"}
-              </p>
-            </div>
+        <article className="card rise rise-delay-1 p-4">
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-primary">
+            <Megaphone className="h-5 w-5" />
           </div>
-          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-primary">
-            {stats?.overview.activeCampaigns ?? 0} Live
-          </span>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+            Live campaigns
+          </p>
+          <p className="display mt-1 text-3xl font-bold">
+            {stats?.overview.activeCampaigns ?? "—"}
+          </p>
         </article>
 
-        <article className="card rise rise-delay-2 p-4">
-          <div className="flex items-center justify-between">
+        <article className="card rise rise-delay-2 col-span-2 p-4">
+          <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-danger">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-50 text-warn">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Vulnerability Rate
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                  Click rate
                 </p>
-                <p className="text-3xl font-bold">
+                <p className="display mt-1 text-3xl font-bold">
                   {stats ? `${stats.overview.vulnerabilityRate}%` : "—"}
                 </p>
               </div>
             </div>
             <span
               className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                riskHigh ? "bg-red-50 text-danger" : "bg-emerald-50 text-success"
+                riskHigh ? "bg-orange-50 text-warn" : "bg-emerald-50 text-success"
               }`}
             >
-              {riskHigh ? "High Risk" : "Stable"}
+              {riskHigh ? "Needs coaching" : "Looking steady"}
             </span>
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-red-100">
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-teal-100/80">
             <div
-              className="h-full rounded-full bg-danger transition-all"
+              className="h-full rounded-full bg-gradient-to-r from-teal-700 to-teal-400 transition-all"
               style={{
                 width: `${Math.min(stats?.overview.vulnerabilityRate ?? 0, 100)}%`,
               }}
@@ -165,14 +203,24 @@ export default function CommandCenterPage() {
         </article>
       </section>
 
+      <section className="card mt-5 rise rise-delay-2 overflow-hidden p-0">
+        <div className="flex items-start gap-3 bg-gradient-to-br from-[#0b1f1c] to-[#134e4a] px-5 py-5 text-white">
+          <Sparkles className="mt-0.5 h-5 w-5 text-teal-200" />
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal-200">
+              Today&apos;s tip
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-teal-50">{tip}</p>
+          </div>
+        </div>
+      </section>
+
       <section className="mt-7">
-        <h2 className="text-xl font-bold">Quick Actions</h2>
-        <p className="mt-1 text-sm text-muted">
-          Enroll consented members or launch a sandboxed simulation.
-        </p>
+        <h2 className="display text-xl font-bold">Quick actions</h2>
+        <p className="mt-1 text-sm text-muted">Add people or fire a sandbox drill.</p>
         <div className="mt-3 grid gap-2">
           <Link href="/members" className="btn btn-primary w-full">
-            + Add Member
+            + Add member
           </Link>
           <button
             type="button"
@@ -181,75 +229,66 @@ export default function CommandCenterPage() {
             disabled={launching}
           >
             <Rocket className="h-4 w-4" />
-            {launching ? "Launching…" : "Launch New Test"}
+            {launching ? "Launching…" : "Launch new test"}
           </button>
         </div>
-        <p className="mt-2 text-xs text-muted">
-          Last Test Launched {relativeTime(stats?.overview.lastTestLaunchedAt ?? null)}
+        <p className="mt-3 text-xs text-muted">
+          Last test launched {relativeTime(stats?.overview.lastTestLaunchedAt ?? null)}
         </p>
         {message && (
-          <p className="mt-2 rounded-xl bg-blue-50 px-3 py-2 text-sm text-primary">
+          <p className="mt-2 rounded-2xl bg-teal-50 px-3 py-2 text-sm text-teal-900">
             {message}
           </p>
         )}
       </section>
 
-      <section className="card mt-7 overflow-hidden bg-gradient-to-b from-slate-900 to-navy text-white">
-        <div className="relative px-5 pb-4 pt-8">
-          <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-full bg-primary/30 ring-8 ring-primary/20">
-            <Shield className="h-14 w-14 text-sky-200" />
-          </div>
-          <h3 className="mt-5 text-center text-lg font-bold">Network Resilience Map</h3>
-          <div className="mt-4 grid grid-cols-2 gap-3 text-center text-xs">
-            <div>
-              <p className="text-slate-400">Member Trust</p>
-              <p className="text-base font-semibold">
-                {stats
-                  ? `${Math.max(100 - stats.overview.vulnerabilityRate, 0).toFixed(1)}%`
-                  : "—"}
-              </p>
-            </div>
-            <div>
-              <p className="text-slate-400">Cyber Awareness</p>
-              <p className="text-base font-semibold">
-                {(stats?.overview.consented ?? 0) * 120}
-              </p>
-            </div>
-            <div>
-              <p className="text-slate-400">Active Simulations</p>
-              <p className="text-base font-semibold">
-                {stats?.overview.activeCampaigns ?? 0}
-              </p>
-            </div>
-            <div>
-              <p className="text-slate-400">Security Incidents</p>
-              <p className="text-base font-semibold">
-                {Math.round((stats?.overview.vulnerabilityRate ?? 0) / 7)}
-              </p>
-            </div>
-          </div>
+      <section className="mt-7">
+        <div className="mb-3 flex items-end justify-between">
+          <h2 className="display text-xl font-bold">Upcoming drills</h2>
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+            Sample queue
+          </span>
+        </div>
+        <div className="space-y-2">
+          {FILLER_QUEUE.map((item, i) => (
+            <article
+              key={item.title}
+              className={`card flex items-center justify-between gap-3 p-4 rise rise-delay-${Math.min(i + 1, 3)}`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-primary shadow-sm">
+                  <Clock3 className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">{item.title}</p>
+                  <p className="text-xs text-muted">
+                    {item.when} · {item.channel}
+                  </p>
+                </div>
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-slate-400" />
+            </article>
+          ))}
         </div>
       </section>
 
       <section className="mt-7">
         <div className="mb-3 flex items-end justify-between">
-          <h2 className="text-xl font-bold">Recent Activity</h2>
+          <h2 className="display text-xl font-bold">Recent activity</h2>
           <Link href="/stats" className="text-sm font-semibold text-primary">
-            View Detailed Log
+            View log
           </Link>
         </div>
         <div className="card overflow-hidden">
-          <div className="grid grid-cols-[1.2fr_1fr] border-b border-border px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
-            <span>Member</span>
-            <span>Simulation</span>
-          </div>
-          {(stats?.activity.length ? stats.activity : []).map((item) => (
+          {activity.map((item, index) => (
             <div
               key={item.id}
-              className="grid grid-cols-[1.2fr_1fr] items-center gap-2 border-b border-border px-4 py-3 last:border-b-0"
+              className={`flex items-center justify-between gap-3 px-4 py-3 ${
+                index < activity.length - 1 ? "border-b border-border/80" : ""
+              }`}
             >
-              <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-primary">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-100 text-xs font-bold text-teal-900">
                   {initials(item.memberName)}
                 </div>
                 <div>
@@ -257,16 +296,14 @@ export default function CommandCenterPage() {
                   <p className="text-[11px] text-muted">{item.employeeId}</p>
                 </div>
               </div>
-              <p className="text-sm text-slate-700">{item.simulation}</p>
+              <p className="max-w-[45%] text-right text-sm text-slate-700">
+                {item.simulation}
+              </p>
             </div>
           ))}
-          {!stats?.activity.length && (
-            <p className="px-4 py-6 text-center text-sm text-muted">
-              No simulations yet. Launch a sandbox test to populate activity.
-            </p>
-          )}
         </div>
       </section>
     </main>
+    </OwnerGate>
   );
 }

@@ -37,7 +37,8 @@ export async function POST(request: Request, { params }: Params) {
     if (!delivery) return;
 
     if (action === "pass") {
-      if (delivery.status === "sent" || delivery.status === "queued") {
+      // Completing the post-click lesson counts as a training pass.
+      if (delivery.status !== "failed") {
         delivery.status = "passed";
       }
     } else if (action === "reply") {

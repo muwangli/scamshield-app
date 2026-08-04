@@ -3,9 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Search, Trash2, UserPlus, X } from "lucide-react";
 import { Header } from "@/components/Header";
+import { OwnerGate } from "@/components/OwnerGate";
 import { PageIntro } from "@/components/PageIntro";
 import { initials } from "@/lib/utils";
 import type { Member } from "@/lib/types";
+
+const FILLER_SUGGESTIONS = [
+  { name: "Ava Morgan", role: "Finance ops", note: "Suggested for invoice drills" },
+  { name: "Leo Park", role: "Support desk", note: "Good fit for IT lockout sims" },
+  { name: "Nina Brooks", role: "Warehouse", note: "Suggested for parcel scams" },
+];
 
 export default function MembersPage() {
   const [members, setMembers] = useState<Member[]>([]);
@@ -40,12 +47,6 @@ export default function MembersPage() {
         m.phone.includes(q),
     );
   }, [members, query]);
-
-  const consentRate = members.length
-    ? Math.round(
-        (members.filter((m) => m.consentVerified).length / members.length) * 100,
-      )
-    : 0;
 
   async function toggleConsent(member: Member) {
     const res = await fetch(`/api/members/${member.id}`, {
@@ -89,11 +90,12 @@ export default function MembersPage() {
   }
 
   return (
+    <OwnerGate>
     <main>
       <Header />
       <PageIntro
-        title="Member Management"
-        subtitle="Oversee employee security enrollment and consent status."
+        title="Members"
+        subtitle="People in your training group and who can receive drills."
       />
 
       <div className="relative mb-5">
@@ -111,7 +113,7 @@ export default function MembersPage() {
           <article key={member.id} className="card rise p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-sm font-bold text-primary">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-100 text-sm font-bold text-teal-900">
                   {initials(member.name)}
                 </div>
                 <div>
@@ -122,7 +124,7 @@ export default function MembersPage() {
               </div>
               <button
                 type="button"
-                className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-danger"
+                className="rounded-xl p-2 text-slate-400 hover:bg-orange-50 hover:text-danger"
                 aria-label={`Remove ${member.name}`}
                 disabled={removingId === member.id}
                 onClick={() => void removeMember(member)}
@@ -131,13 +133,13 @@ export default function MembersPage() {
                 <Trash2 className="h-5 w-5" />
               </button>
             </div>
-            <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+            <div className="mt-4 flex items-center justify-between border-t border-border/80 pt-3">
               <span
                 className={`text-xs font-bold uppercase tracking-wide ${
                   member.consentVerified ? "text-primary" : "text-slate-400"
                 }`}
               >
-                {member.consentVerified ? "Consent Verified" : "Consent Required"}
+                {member.consentVerified ? "Ready for drills" : "Opt-in needed"}
               </span>
               <button
                 type="button"
@@ -150,49 +152,54 @@ export default function MembersPage() {
         ))}
       </div>
 
-      <section className="card mt-5 bg-navy p-5 text-white">
-        <h2 className="text-lg font-bold">Resilience Overview</h2>
-        <p className="mt-1 text-sm text-slate-300">
-          Global security posture based on verified member participation and consent rates.
-        </p>
-        <div className="mt-5 flex h-28 items-end justify-between gap-2 px-1">
-          {[42, 58, 70, 55, consentRate || 35].map((h, i) => (
-            <div
-              key={i}
-              className={`w-full rounded-t-md ${
-                i === 2 ? "bg-sky-200" : "bg-primary"
-              }`}
-              style={{ height: `${Math.max(h, 18)}%` }}
-            />
+      <section className="mt-7">
+        <div className="mb-3 flex items-end justify-between">
+          <h2 className="display text-xl font-bold">Suggested adds</h2>
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+            Filler
+          </span>
+        </div>
+        <div className="space-y-2">
+          {FILLER_SUGGESTIONS.map((person, i) => (
+            <article
+              key={person.name}
+              className={`card flex items-center justify-between gap-3 p-4 rise rise-delay-${Math.min(i + 1, 3)}`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-xs font-bold text-teal-800 shadow-sm">
+                  {initials(person.name)}
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">{person.name}</p>
+                  <p className="text-xs text-muted">
+                    {person.role} · {person.note}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800"
+                onClick={() => {
+                  setForm({
+                    name: person.name,
+                    email: `${person.name.toLowerCase().replace(/\s+/g, ".")}@example.com`,
+                    phone: "+15555550100",
+                    consentVerified: true,
+                  });
+                  setOpen(true);
+                }}
+              >
+                Add
+              </button>
+            </article>
           ))}
         </div>
-        <p className="mt-3 text-center text-sm text-slate-300">
-          Consent rate: <span className="font-semibold text-white">{consentRate}%</span>
-        </p>
-      </section>
-
-      <section className="card mt-4 p-4">
-        <div className="mb-3 flex h-36 items-center justify-center rounded-xl bg-gradient-to-br from-blue-50 to-slate-100">
-          <div className="grid grid-cols-3 gap-3 opacity-90">
-            {[0, 1, 2, 3, 4, 5].map((n) => (
-              <div
-                key={n}
-                className="h-8 w-8 rounded-full border-2 border-primary/40 bg-white shadow-sm"
-              />
-            ))}
-          </div>
-        </div>
-        <h3 className="text-lg font-bold">Secure Enrollment</h3>
-        <p className="mt-1 text-sm text-muted">
-          Automated email invitations ensure every member provides explicit consent for
-          simulation training.
-        </p>
       </section>
 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-24 right-[max(1rem,calc(50%-220px))] z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg"
+        className="fixed bottom-24 right-[max(1rem,calc(50%-220px))] z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-700 to-teal-500 text-white shadow-[0_14px_30px_rgba(15,118,110,0.35)]"
         aria-label="Add member"
       >
         <UserPlus className="h-6 w-6" />
@@ -205,7 +212,7 @@ export default function MembersPage() {
             className="card w-full max-w-md p-5"
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-bold">Add Member</h3>
+              <h3 className="display text-lg font-bold">Add member</h3>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close">
                 <X className="h-5 w-5 text-slate-500" />
               </button>
@@ -234,7 +241,7 @@ export default function MembersPage() {
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                 required
               />
-              <label className="flex items-start gap-3 rounded-xl border border-border bg-slate-50 p-3 text-sm">
+              <label className="flex items-start gap-3 rounded-2xl border border-border bg-white/70 p-3 text-sm">
                 <input
                   type="checkbox"
                   className="mt-1"
@@ -244,18 +251,18 @@ export default function MembersPage() {
                   }
                 />
                 <span>
-                  I confirm this person has explicitly opted in to receive sandboxed scam
-                  simulations for training. No one without consent can be added.
+                  This person opted in to receive sandboxed scam simulations for training.
                 </span>
               </label>
             </div>
             {error && <p className="mt-3 text-sm text-danger">{error}</p>}
             <button type="submit" className="btn btn-primary mt-4 w-full">
-              Enroll Member
+              Add member
             </button>
           </form>
         </div>
       )}
     </main>
+    </OwnerGate>
   );
 }

@@ -3,6 +3,18 @@ export type Difficulty = 1 | 2 | 3;
 export type CampaignStatus = "draft" | "queued" | "sent" | "completed";
 export type DeliveryStatus = "queued" | "sent" | "failed" | "clicked" | "replied" | "passed";
 export type RiskLevel = "Moderate Risk" | "High Risk";
+export type UserRole = "owner" | "trainee";
+
+export interface User {
+  id: string;
+  role: UserRole;
+  name: string;
+  email: string;
+  passwordHash: string;
+  passwordSalt: string;
+  memberId: string | null;
+  createdAt: string;
+}
 
 export interface RedFlag {
   category: string;
@@ -69,6 +81,7 @@ export interface ActivityItem {
 }
 
 export interface Database {
+  users: User[];
   members: Member[];
   templates: Template[];
   campaigns: Campaign[];

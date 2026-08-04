@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Header } from "@/components/Header";
+import { OwnerGate } from "@/components/OwnerGate";
 import { PageIntro } from "@/components/PageIntro";
 
 type Stats = {
@@ -42,6 +43,7 @@ export default function StatsPage() {
   const maxTrend = Math.max(1, ...(stats?.trend.map((t) => t.rate) ?? [1]));
 
   return (
+    <OwnerGate>
     <main>
       <Header />
       <PageIntro
@@ -167,5 +169,6 @@ export default function StatsPage() {
         </div>
       </section>
     </main>
+    </OwnerGate>
   );
 }

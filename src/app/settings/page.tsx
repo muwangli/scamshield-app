@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Header } from "@/components/Header";
+import { OwnerGate } from "@/components/OwnerGate";
 import { PageIntro } from "@/components/PageIntro";
 
 type Status = {
@@ -27,6 +28,7 @@ export default function SettingsPage() {
   }, []);
 
   return (
+    <OwnerGate>
     <main>
       <Header />
       <PageIntro
@@ -113,13 +115,14 @@ export default function SettingsPage() {
         </article>
 
         <article className="card p-4">
-          <h2 className="font-bold">Consent & data</h2>
+          <h2 className="font-bold">Accounts</h2>
           <p className="mt-1 text-sm text-muted">
-            Only consented members can be targeted. Nothing sensitive is stored from bait
-            pages — engagement is click / continue only.
+            Owner login runs the workspace. People who miss a quiz question create a separate
+            trainee account from the signup page after the drill.
           </p>
         </article>
       </section>
     </main>
+    </OwnerGate>
   );
 }

@@ -24,14 +24,17 @@ export function BottomNav() {
   if (
     pathname.startsWith("/reveal") ||
     pathname.startsWith("/call") ||
-    pathname.startsWith("/sim")
+    pathname.startsWith("/sim") ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/signup") ||
+    pathname.startsWith("/trainee")
   ) {
     return null;
   }
 
   return (
-    <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 border-t border-border bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
-      <ul className="grid grid-cols-5 gap-1">
+    <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2">
+      <ul className="grid grid-cols-5 gap-1 rounded-[1.5rem] border border-white/70 bg-white/85 p-1.5 shadow-[0_16px_40px_rgba(11,31,28,0.12)] backdrop-blur-xl">
         {items.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/"
@@ -42,10 +45,10 @@ export function BottomNav() {
               <Link
                 href={href}
                 className={cn(
-                  "flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition",
+                  "flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-[11px] font-semibold transition",
                   active
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-slate-500 hover:bg-slate-50",
+                    ? "bg-navy text-white shadow-sm"
+                    : "text-slate-500 hover:bg-teal-50 hover:text-teal-800",
                 )}
               >
                 <Icon className="h-5 w-5" />

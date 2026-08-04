@@ -11,7 +11,9 @@ import {
   X,
 } from "lucide-react";
 import { Header } from "@/components/Header";
+import { OwnerGate } from "@/components/OwnerGate";
 import { PageIntro } from "@/components/PageIntro";
+import { ScamPreviewArt } from "@/components/ScamPreviewArt";
 import type { Member, Template, TemplateChannel } from "@/lib/types";
 
 const channelMeta: Record<
@@ -21,14 +23,6 @@ const channelMeta: Record<
   email: { label: "Email Template", icon: Mail },
   sms: { label: "SMS Template", icon: MessageSquare },
   call: { label: "Call Script", icon: Phone },
-};
-
-const art: Record<string, string> = {
-  tpl_bank_alert: "from-slate-800 to-blue-900",
-  tpl_package: "from-amber-700 to-orange-900",
-  tpl_account_locked: "from-indigo-900 to-slate-900",
-  tpl_urgent_sms: "from-cyan-800 to-slate-900",
-  tpl_tech_call: "from-violet-900 to-slate-950",
 };
 
 export default function TemplatesPage() {
@@ -122,11 +116,12 @@ export default function TemplatesPage() {
   }
 
   return (
+    <OwnerGate>
     <main>
       <Header />
       <PageIntro
-        title="Template Library"
-        subtitle="Select a simulation template to deploy in your next training campaign. High-fidelity replicas of common social engineering tactics."
+        title="Scam library"
+        subtitle="Each card shows what the scam looks like in the inbox, text thread, or call screen."
       />
 
       <div className="mb-5 flex gap-2">
@@ -180,19 +175,15 @@ export default function TemplatesPage() {
           const Icon = meta.icon;
           return (
             <article key={template.id} className="card rise overflow-hidden">
-              <div
-                className={`relative h-40 bg-gradient-to-br ${
-                  art[template.id] ?? "from-slate-700 to-slate-900"
-                }`}
-              >
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_40%,rgba(255,255,255,0.18),transparent_45%)]" />
-                <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-amber-300 px-2.5 py-1 text-xs font-bold text-amber-950">
+              <div className="relative">
+                <ScamPreviewArt template={template} />
+                <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-amber-300/95 px-2.5 py-1 text-xs font-bold text-amber-950 shadow-sm">
                   {Array.from({ length: template.difficulty }).map((_, i) => (
                     <Shield key={i} className="h-3.5 w-3.5 fill-current" />
                   ))}
-                  <span className="ml-1">{template.difficulty} Shields</span>
+                  <span className="ml-1">{template.difficulty}</span>
                 </div>
-                <div className="absolute bottom-3 left-3 rounded-lg bg-white/15 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-white backdrop-blur">
+                <div className="absolute bottom-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-teal-900 shadow-sm backdrop-blur">
                   <span className="inline-flex items-center gap-1">
                     <Icon className="h-3.5 w-3.5" />
                     {meta.label}
@@ -200,7 +191,7 @@ export default function TemplatesPage() {
                 </div>
               </div>
               <div className="p-4">
-                <h3 className="text-lg font-bold">{template.title}</h3>
+                <h3 className="display text-lg font-bold">{template.title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">
                   {template.description}
                 </p>
@@ -236,11 +227,11 @@ export default function TemplatesPage() {
           );
         })}
 
-        <article className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/50 px-4 py-10 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-primary">
+        <article className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-teal-200 bg-teal-50/50 px-4 py-10 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-teal-100 text-primary">
             <Shield className="h-6 w-6" />
           </div>
-          <h3 className="font-bold">Create New Template</h3>
+          <h3 className="display font-bold">Create new template</h3>
           <p className="mt-1 text-sm text-muted">
             Design a custom simulation from scratch
           </p>
@@ -415,6 +406,7 @@ export default function TemplatesPage() {
         </Modal>
       )}
     </main>
+    </OwnerGate>
   );
 }
 

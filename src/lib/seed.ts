@@ -4,6 +4,8 @@ export const SEED_DB: Database = {
   meta: {
     lastTestLaunchedAt: null,
   },
+  // Owner password is set on first boot via ensureOwnerSeed() → owner@scamshield.app / scamshield
+  users: [],
   members: [
     {
       id: "mem_jane",
